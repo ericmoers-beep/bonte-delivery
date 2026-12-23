@@ -6,6 +6,8 @@
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="theme-color" content="#1A1612">
+  <meta name="robots" content="noindex, nofollow, noarchive">
+  <meta name="referrer" content="no-referrer">
   <title>Bonté Delivery</title>
   <link rel="manifest" href="manifest.json">
   <link rel="apple-touch-icon" href="icon-192.png">
@@ -32,261 +34,41 @@
   <script type="text/babel">
     const { useState, useEffect, useCallback, useRef } = React;
 
-// ─── MASTER STOP DATA ───
-const MASTER_STOPS = {
-  hmc: {
-    id: "hmc", name: "Hunger Mountain Coop", shortName: "HMC",
-    address: "623 Stone Cutters Way, Montpelier",
-    contact: "Kendra, kendram@hungermountaincoop.com, 802-223-8000",
-    hours: "M-Sat 6-2",
-    notes: "Park in delivery lot (left of front entrance). Bring bread into receiving door up ramp, sign in on computer, get checked in by receiver.",
-    checkPizza: true,
-    routeNotes: {
-      "route-1": "Take any bread still on shelf as credits/returns",
-      "route-2": "DO NOT take bread still on shelf as credits/returns"
-    },
-    defaultProducts: [
-      { name: "Sourdough", rate: 12.00, qty: 0 },
-      { name: "Buckwheat Sourdough", rate: 12.00, qty: 0 },
-      { name: "Buckwheat Boule", rate: 10.00, qty: 0 },
-      { name: "Olive Rosemary Boule", rate: 12.50, qty: 0 },
-      { name: "Country Loaf", rate: 14.00, qty: 0 },
-      { name: "Harvest Boule", rate: 13.00, qty: 0 },
-      { name: "Sourdough Pizza Crust", rate: 12.00, qty: 0 },
-    ]
-  },
-  roots: {
-    id: "roots", name: "Roots Market", shortName: "Roots",
-    address: "903 US Rt 2, Middlesex",
-    contact: "Syd no longer works here — update contact. 802-613-3586, syd@therootsfarmmarket.com",
-    hours: "M-Sat 9-6",
-    notes: "No check in, just stock and give invoice. Check and write down pizza crust numbers.",
-    checkPizza: true, defaultProducts: []
-  },
-  leo: {
-    id: "leo", name: "Leo & Co", shortName: "Leo",
-    address: "21 Essex Way, Essex JCT (Essex Experience mall)",
-    contact: "Kayla, 718-594-0415",
-    hours: "",
-    notes: "Richmond exit, 117 to 289. Back door should be unlocked, code 23790.",
-    checkPizza: false, defaultProducts: []
-  },
-  jericho: {
-    id: "jericho", name: "Jericho Market", shortName: "Jericho",
-    address: "364 VT-15, Jericho, VT 05465",
-    contact: "Evan",
-    hours: "",
-    notes: "Around back of store, employee parking. Door will be open. Check pizza.",
-    checkPizza: true, defaultProducts: []
-  },
-  stonesThrow: {
-    id: "stonesThrow", name: "Stone's Throw Pizza", shortName: "Stone's Throw",
-    address: "38 VT-15, Jericho, VT 05465",
-    contact: "Lilith, 802-393-1369",
-    hours: "",
-    notes: "Side door near dumpsters. Key code 1418 if no one there.",
-    checkPizza: false, defaultProducts: []
-  },
-  healthyWilliston: {
-    id: "healthyWilliston", name: "Healthy Living, Williston", shortName: "HL Williston",
-    address: "129 Market St, Williston",
-    contact: "Sammy, sammyc@healthylivingmarket.com, 802-879-2020",
-    hours: "",
-    notes: "Receiving around left side. Checked in by receiver. Stock on table/basket display left of deli area. Check pizza crust numbers.",
-    checkPizza: true, defaultProducts: []
-  },
-  commodities: {
-    id: "commodities", name: "Commodities", shortName: "Commodities",
-    address: "1650 Mountain Rd, Stowe",
-    contact: "Craig, commoditiesvt@gmail.com, 802-253-4464",
-    hours: "",
-    notes: "Front door. Check Pizza Crust.",
-    checkPizza: true, defaultProducts: []
-  },
-  morrisville: {
-    id: "morrisville", name: "Morrisville Food COOP", shortName: "Morrisville",
-    address: "46 Pleasant St, Morrisville, VT 05661",
-    contact: "Deb, deb@morrisvillecoop.com, 802-888-2255",
-    hours: "",
-    notes: "Check Pizza Crust.",
-    checkPizza: true, defaultProducts: []
-  },
-  buffaloMtn: {
-    id: "buffaloMtn", name: "Buffalo Mountain Coop", shortName: "Buffalo Mtn",
-    address: "75 Mill St, Hardwick",
-    contact: "Jessie, 802-323-4619, jessie@buffalomountaincoop.org",
-    hours: "M-Sat 8-6",
-    notes: "Front door, no check in, just stock. Leave invoice in bin (all the way to right side of store, exit hallway). Check Pizza Crust.",
-    checkPizza: true, defaultProducts: []
-  },
-  upperValley: {
-    id: "upperValley", name: "Upper Valley Food Coop", shortName: "Upper Valley",
-    address: "193 N Main St, WRJ",
-    contact: "Barb, barb@uppervalleyfood.coop, 802-295-5804",
-    hours: "Mon-Sat 8am-7pm, Sun 11-5",
-    notes: "Drive around right side. Check in — they stock themselves & price the bread. Get credits, write on their invoice. Ask for Pizza Count.",
-    checkPizza: true, defaultProducts: []
-  },
-  woodstock: {
-    id: "woodstock", name: "Woodstock Farmers Market", shortName: "Woodstock",
-    address: "979 Woodstock Rd, Woodstock",
-    contact: "Elle, Elle.c@woodstockfarmersmarket.com, 802-241-2400",
-    hours: "Tues-Sun 7:45am-4pm",
-    notes: "Park by receiving door on right. Find someone in black apron to check in. Doorways too narrow — small crates only. Mark credits on both invoice copies. Stock bread.",
-    checkPizza: false, defaultProducts: []
-  },
-  twinFarms: {
-    id: "twinFarms", name: "Twin Farms Resort", shortName: "Twin Farms",
-    address: "452 Royalton Turnpike, Barnard, VT 05031",
-    contact: "Sylvain (Sous Chef), 802-234-5972; Katie Olson, katieo@twinfarms.com",
-    hours: "",
-    notes: "Two gates — first on right at crest = guest gate, second at base = service gate. Buzz in, left turn after gate, follow right to loading dock. Stairs or elevator down to kitchen.",
-    checkPizza: false, defaultProducts: []
-  },
-  mehurons: {
-    id: "mehurons", name: "Mehurons", shortName: "Mehurons",
-    address: "Village Square Shopping Center, Waitsfield",
-    contact: "Bruce, bruce@mehurons.com, 802-496-3700",
-    hours: "M-Sat 8-8",
-    notes: "Back of building to main load in. Check Pizza Crust.",
-    checkPizza: true, defaultProducts: []
-  },
-  cork: {
-    id: "cork", name: "Cork", shortName: "Cork",
-    address: "512 Moscow Rd, Stowe (Moscow) — also 70 Pond St, Stowe (Stowe Village) — confirm which",
-    contact: "802-760-6374",
-    hours: "",
-    notes: "Two addresses on file — confirm correct location.",
-    checkPizza: false, defaultProducts: []
-  },
-  lebanon: {
-    id: "lebanon", name: "Lebanon Coop", shortName: "Lebanon",
-    address: "12 Centerra Parkway, Lebanon, NH",
-    contact: "Kevin, kbirdsey@coopfoodstore.com, 802-765-2883",
-    hours: "M-F 5am-3pm, Sat 5am-12pm",
-    notes: "Receiving around back from left side. Get checked in, stock shelves. Write credits on invoice, check in with receiving for credit memo — make sure they match. Check pizza crust numbers.",
-    checkPizza: true, defaultProducts: []
-  },
-  hanover: {
-    id: "hanover", name: "Hanover Coop", shortName: "Hanover",
-    address: "45 South Park St, Hanover, NH",
-    contact: "Kevin, KBirdsey@coopfoodstore.com, 802-765-2884",
-    hours: "M-F 5am-3pm, Sat 5am-12pm",
-    notes: "Drive around back from right side. Get checked in, stock shelves. Write credits on invoice, check in with receiving for credit memo — make sure they match. Check pizza crust numbers.",
-    checkPizza: true, defaultProducts: []
-  },
-  umplebys: {
-    id: "umplebys", name: "Umpleby's Bakery Cafe", shortName: "Umpleby's",
-    address: "3 South St, Hanover, NH 03755",
-    contact: "Carolyn, (603) 643-3030",
-    hours: "",
-    notes: "Park out back, use rear entrance.",
-    checkPizza: false, defaultProducts: []
-  },
-  healthySBurl: {
-    id: "healthySBurl", name: "Healthy Living, S Burlington", shortName: "HL S Burl",
-    address: "222 Dorset St, South Burlington",
-    contact: "Morgan, morgant@healthylivingmarket.com, 802-863-2569",
-    hours: "",
-    notes: "Receiving around left side. Checked in by receiver. Stock on shelf right of registers near entrance. Check pizza crust numbers.",
-    checkPizza: true, defaultProducts: []
-  },
-  cityMarketDT: {
-    id: "cityMarketDT", name: "City Market, Downtown", shortName: "City Mkt DT",
-    address: "82 South Winooski Ave, Burlington",
-    contact: "Drew, dranson@citymarket.coop, 802-861-9700",
-    hours: "",
-    notes: "Door combo 87654. No paper invoice, no check in at receiving. Stock on cart in bread area near hot bar. Check pizza crust numbers.",
-    checkPizza: true, defaultProducts: []
-  },
-  cityMarketSE: {
-    id: "cityMarketSE", name: "City Market, South End", shortName: "City Mkt SE",
-    address: "207 Flynn Ave, Burlington",
-    contact: "Justin, jmallabar@citymarket.coop, 802-540-6400",
-    hours: "",
-    notes: "Door combo 87654. No paper invoice, no check in at receiving. Stock on shelves in bread section with our tags. Check pizza crust numbers.",
-    checkPizza: true, defaultProducts: []
-  },
-  breadButter: {
-    id: "breadButter", name: "Bread and Butter Farm", shortName: "Bread & Butter",
-    address: "200 Leduc Farm Rd, Shelburne",
-    contact: "Ella, sales@breadandbutterfarm.com",
-    hours: "",
-    notes: "Just drop inside the farmstore.",
-    checkPizza: false, defaultProducts: []
-  },
-  oldBrick: {
-    id: "oldBrick", name: "Old Brick Store", shortName: "Old Brick",
-    address: "290 Ferry Road, Charlotte",
-    contact: "Jolene, newoldbs@gmail.com, 802-425-2421",
-    hours: "⚠️ THURSDAYS ONLY",
-    notes: "Front door delivery.",
-    checkPizza: false, defaultProducts: []
-  },
-  middlebury: {
-    id: "middlebury", name: "Middlebury Coop", shortName: "Middlebury",
-    address: "9 Washington St, Middlebury",
-    contact: "Jonny, jonnyjohnson@middlebury.coop, 802-388-7276",
-    hours: "",
-    notes: "Receiving door around back. Through receiving to deli dept, ask someone to check you in. Wooden bread shelf between receiving and deli. Check pizza crust numbers.",
-    checkPizza: true, defaultProducts: []
-  },
-  woodbelly: {
-    id: "woodbelly", name: "Woodbelly Pizza", shortName: "Woodbelly",
-    address: "87 Barre St, Montpelier",
-    contact: "Freddy",
-    hours: "",
-    notes: "Drive to left of restaurant, down to back parking lot. Door code to basement: 836367. Deliver crusts into far right side of large chest freezer inside the door. Leave invoice on top of closed freezer.",
-    checkPizza: false, defaultProducts: []
-  },
-  whiteRiver: {
-    id: "whiteRiver", name: "White River Food Coop", shortName: "White River",
-    address: "209 Maple St, White River Jct, VT",
-    contact: "Kevin, KBirdsey@coopfoodstore.com, 802-765-2884",
-    hours: "",
-    notes: "Look for 'Receiving.' Get checked in, stock shelves. Write credits on invoice, check in with receiving for credit memo — make sure they match. Go to Aisle 10, bread on GF shelf.",
-    checkPizza: false, defaultProducts: []
-  },
-  vermontJuice: {
-    id: "vermontJuice", name: "Vermont Juice", shortName: "VT Juice",
-    address: "77 Main St, Burlington, VT 05401",
-    contact: "",
-    hours: "",
-    notes: "",
-    checkPizza: false, defaultProducts: []
-  },
-};
+// ─── PRIVATE DATA ───
+// Stops, contacts, routes, prices and door codes are NOT in this file.
+// They are loaded once from a private file and kept only on this device.
+// Never upload that private file to GitHub.
+const PRIVATE_KEY = "bonte-delivery-private";
+let MASTER_STOPS = {};
+let ALL_PRODUCTS = [];
+
+function parsePrivate(text) {
+  let d;
+  try { d = JSON.parse(text); } catch { throw new Error("That doesn't look like the private data file."); }
+  const ok = d && d.format === "bonte-private" && d.stops && typeof d.stops === "object"
+    && Array.isArray(d.routes) && Array.isArray(d.products) && Array.isArray(d.codes)
+    && d.routes.every(r => r.id && Array.isArray(r.stopIds) && r.stopIds.every(id => d.stops[id]));
+  if (!ok) throw new Error("That file isn't complete, so nothing was changed.");
+  return d;
+}
+
+function applyPrivate(d) {
+  MASTER_STOPS = d ? d.stops : {};
+  ALL_PRODUCTS = d ? d.products : [];
+  return d;
+}
+
+function loadPrivate() {
+  try {
+    const raw = localStorage.getItem(PRIVATE_KEY);
+    return applyPrivate(raw ? parsePrivate(raw) : null);
+  } catch { return applyPrivate(null); }
+}
 
 const DEFAULT_OPS = [
   { id: "gas", text: "Fill gas before returning if less than half full", checked: false },
   { id: "wheels", text: "Bring wheels for trays", checked: false },
 ];
-
-const DEFAULT_ROUTES = [
-  { id: "route-1", name: "Mon/Wed — North", stopIds: ["hmc", "roots", "leo", "jericho", "stonesThrow", "healthyWilliston"] },
-  { id: "route-2", name: "Tue/Fri — South", stopIds: ["lebanon", "hanover", "whiteRiver", "upperValley", "woodstock", "twinFarms", "mehurons"] },
-  { id: "route-3", name: "Burlington", stopIds: ["healthyWilliston", "healthySBurl", "cityMarketDT", "vermontJuice", "cityMarketSE", "oldBrick", "middlebury"] },
-];
-
-const ALL_PRODUCTS = [
-  { name: "Sourdough", rate: 12.00 },
-  { name: "Buckwheat Sourdough", rate: 12.00 },
-  { name: "Buckwheat Boule", rate: 10.00 },
-  { name: "Olive Rosemary Boule", rate: 12.50 },
-  { name: "Country Loaf", rate: 14.00 },
-  { name: "Seeded Country Sourdough", rate: 0.00 },
-  { name: "Harvest Boule", rate: 13.00 },
-  { name: "Sourdough Pizza Crust", rate: 12.00 },
-  { name: "Sourdough Pizza Crust (5-pack)", rate: 30.00 },
-];
-
-const KNOWN_CODES = {
-  "Farmers To You Keypad": "4829",
-  "City Market Door": "87654",
-  "Leo & Co Back Door": "23790",
-  "Stone's Throw Key Code": "1418",
-  "Woodbelly Basement": "836367",
-};
 
 // ─── STORAGE (localStorage for PWA) ───
 const STORAGE_KEY = "bonte-delivery-data";
@@ -306,8 +88,12 @@ function saveData(data) {
 
 // ─── MAIN APP ───
 function BonteDelivery() {
+  const [priv, setPriv] = useState(loadPrivate);
+  const [pasteText, setPasteText] = useState("");
+  const [importError, setImportError] = useState("");
+  const [shownCode, setShownCode] = useState(null);
   const [screen, setScreen] = useState("home");
-  const [routes, setRoutes] = useState(DEFAULT_ROUTES);
+  const [routes, setRoutes] = useState([]);
   const [activeRouteId, setActiveRouteId] = useState(null);
   const [dayData, setDayData] = useState(null);
   const [viewMode, setViewMode] = useState("delivery");
@@ -325,11 +111,12 @@ function BonteDelivery() {
   const [csvCopied, setCsvCopied] = useState(false);
   const [txtCopied, setTxtCopied] = useState(false);
 
+  useEffect(() => { setRoutes(priv ? priv.routes : []); }, [priv]);
+
   // Load saved data
   useEffect(() => {
     const saved = loadData();
     if (saved) {
-      if (saved.routes) setRoutes(saved.routes);
       if (saved.standardOps) setStandardOps(saved.standardOps);
       if (saved.customStops) setCustomStops(saved.customStops);
       if (saved.dayData) setDayData(saved.dayData);
@@ -342,12 +129,82 @@ function BonteDelivery() {
   useEffect(() => {
     if (!loaded) return;
     const t = setTimeout(() => {
-      saveData({ routes, standardOps, customStops, dayData, activeRouteId });
+      saveData({ standardOps, customStops, dayData, activeRouteId });
     }, 500);
     return () => clearTimeout(t);
-  }, [routes, standardOps, customStops, dayData, activeRouteId, loaded]);
+  }, [standardOps, customStops, dayData, activeRouteId, loaded]);
 
   const allStops = { ...MASTER_STOPS, ...customStops };
+
+  // ─── PRIVATE DATA: import, edit codes, back up ───
+  function savePrivate(d) {
+    try { localStorage.setItem(PRIVATE_KEY, JSON.stringify(d)); }
+    catch { alert("Couldn't save to this phone. Nothing was changed."); return false; }
+    applyPrivate(d);
+    setPriv(d);
+    return true;
+  }
+
+  function importPrivate(text) {
+    try {
+      if (savePrivate(parsePrivate(text))) { setImportError(""); setPasteText(""); setShownCode(null); }
+    } catch (e) { setImportError(e.message); }
+  }
+
+  async function importFile(e) {
+    const file = e.target.files[0];
+    e.target.value = "";
+    if (!file) return;
+    if (priv && !confirm("Replace the stops, prices and door codes on this phone with the ones in this file?")) return;
+    importPrivate(await file.text());
+  }
+
+  async function backupPrivate() {
+    const name = "bonte-private.json";
+    const file = new File([JSON.stringify(priv, null, 2)], name, { type: "application/json" });
+    if (navigator.canShare && navigator.canShare({ files: [file] })) {
+      try { await navigator.share({ files: [file] }); return; }
+      catch (e) { if (e.name === "AbortError") return; }
+    }
+    const url = URL.createObjectURL(file);
+    const a = document.createElement("a");
+    a.href = url; a.download = name;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+
+  function editCode(i) {
+    const c = priv.codes[i];
+    const next = prompt(`New code for ${c.label} (leave blank to remove it)`, c.code);
+    if (next === null) return;
+    if (!next.trim()) {
+      if (confirm(`Remove the code for ${c.label}?`)) savePrivate({ ...priv, codes: priv.codes.filter((_, j) => j !== i) });
+      return;
+    }
+    savePrivate({ ...priv, codes: priv.codes.map((x, j) => j === i ? { ...x, code: next.trim() } : x) });
+  }
+
+  function addCode() {
+    const label = prompt("Which door is this for?");
+    if (!label || !label.trim()) return;
+    const code = prompt(`Code for ${label.trim()}`);
+    if (!code || !code.trim()) return;
+    savePrivate({ ...priv, codes: [...priv.codes, { label: label.trim(), code: code.trim(), stopIds: [] }] });
+  }
+
+  function codeRow(c, i, canEdit) {
+    const shown = shownCode === i;
+    return (
+      <div key={i} style={{ display: "flex", alignItems: "center", gap: 6, padding: "4px 0", borderBottom: `1px solid ${colors.border}`, fontSize: 14 }}>
+        <span style={{ color: colors.textDim, flex: 1 }}>🔑 {c.label}</span>
+        <button onClick={() => setShownCode(shown ? null : i)}
+          style={{ ...baseBtn, background: "transparent", padding: "10px 8px", fontSize: shown ? 18 : 14, fontFamily: shown ? "monospace" : "inherit", color: colors.primary, fontWeight: 700, letterSpacing: shown ? 2 : 0 }}>
+          {shown ? c.code : "Show"}
+        </button>
+        {canEdit && <button onClick={() => editCode(i)} style={{ ...baseBtn, background: "transparent", color: colors.textDim, padding: "10px 8px", fontSize: 14 }}>Edit</button>}
+      </div>
+    );
+  }
 
   function startDay(routeId) {
     const route = routes.find(r => r.id === routeId);
@@ -435,6 +292,108 @@ function BonteDelivery() {
       [stops[fromIdx], stops[toIdx]] = [stops[toIdx], stops[fromIdx]];
       return { ...prev, stops: stops.map((s, i) => ({ ...s, order: i + 1 })) };
     });
+  }
+
+  // ─── DRAG TO REORDER ───
+  // Starts only from the grip handle, so normal scrolling never moves a stop.
+  // Cards are moved with transforms while dragging; the order is saved on release.
+  const stopListRef = useRef(null);
+  const dragRef = useRef(null);
+
+  function startDrag(e, stopId) {
+    if (dragRef.current || (e.pointerType === "mouse" && e.button !== 0)) return;
+    e.stopPropagation();
+    const handle = e.currentTarget;
+    const pointerId = e.pointerId;
+    const fingerY = e.clientY;
+    const handleTop = handle.getBoundingClientRect().top;
+
+    // Close any open stop so every card is a short, draggable size,
+    // then scroll so the held card stays under the finger.
+    if (expandedStop) {
+      ReactDOM.flushSync(() => setExpandedStop(null));
+      window.scrollBy(0, handle.getBoundingClientRect().top - handleTop);
+    }
+
+    const cards = [...stopListRef.current.querySelectorAll("[data-stop-id]")].map(el => {
+      const r = el.getBoundingClientRect();
+      return { el, id: el.dataset.stopId, top: r.top + window.scrollY, height: r.height };
+    });
+    const from = cards.findIndex(c => c.id === stopId);
+    if (from < 0) return;
+    const gap = cards.length > 1 ? cards[1].top - cards[0].top - cards[0].height : 0;
+    const h = handle.getBoundingClientRect();
+    const grab = Math.min(Math.max(fingerY - h.top, 0), h.height) + (h.top + window.scrollY - cards[from].top);
+
+    const drag = { pointerId, cards, from, to: from, step: cards[from].height + gap, grab, y: fingerY, raf: 0 };
+    dragRef.current = drag;
+    try { handle.setPointerCapture(pointerId); } catch {}
+
+    cards.forEach((c, i) => { c.el.style.transition = i === from ? "none" : "transform 0.18s ease"; });
+    const held = cards[from].el;
+    held.style.position = "relative";
+    held.style.zIndex = "10";
+    held.style.boxShadow = "0 12px 30px rgba(0,0,0,0.55)";
+    held.style.outline = `2px solid ${colors.primary}`;
+
+    const tick = () => {
+      if (dragRef.current !== drag) return;
+      if (!held.isConnected) { dragRef.current = null; return; }
+      // Scroll when the finger nears the top or bottom of the screen
+      const edge = 90;
+      const below = drag.y - (window.innerHeight - edge);
+      const above = edge - drag.y;
+      if (below > 0) window.scrollBy(0, Math.min(below / 6, 14));
+      else if (above > 0) window.scrollBy(0, -Math.min(above / 6, 14));
+      positionDrag(drag);
+      drag.raf = requestAnimationFrame(tick);
+    };
+    tick();
+  }
+
+  function positionDrag(drag) {
+    const { cards, from, step } = drag;
+    const first = cards[0].top;
+    const last = cards[cards.length - 1].top + cards[cards.length - 1].height - cards[from].height;
+    const top = Math.min(Math.max(drag.y + window.scrollY - drag.grab, first - 12), last + 12);
+    const bottom = top + cards[from].height;
+    let to = from;
+    cards.forEach((c, i) => {
+      if (i === from) return;
+      const mid = c.top + c.height / 2;
+      let shift = 0;
+      if (i < from && top < mid) { shift = step; to--; }
+      if (i > from && bottom > mid) { shift = -step; to++; }
+      c.el.style.transform = shift ? `translateY(${shift}px)` : "";
+    });
+    drag.to = to;
+    cards[from].el.style.transform = `translateY(${top - cards[from].top}px) scale(1.02)`;
+  }
+
+  function moveDrag(e) {
+    const drag = dragRef.current;
+    if (drag && drag.pointerId === e.pointerId) drag.y = e.clientY;
+  }
+
+  function endDrag(e, keep) {
+    const drag = dragRef.current;
+    if (!drag || drag.pointerId !== e.pointerId) return;
+    if (keep) { drag.y = e.clientY; positionDrag(drag); }
+    dragRef.current = null;
+    cancelAnimationFrame(drag.raf);
+    drag.cards.forEach(c => {
+      ["transition", "transform", "position", "z-index", "box-shadow", "outline"].forEach(k => c.el.style.removeProperty(k));
+    });
+    if (!keep || drag.to === drag.from) return;
+    const ids = drag.cards.map(c => c.id);
+    ids.splice(drag.to, 0, ids.splice(drag.from, 1)[0]);
+    if (viewMode === "load") ids.reverse(); // load order is delivery order, mirrored
+    ReactDOM.flushSync(() => setDayData(prev => ({
+      ...prev,
+      stops: [...prev.stops]
+        .sort((a, b) => ids.indexOf(a.stopId) - ids.indexOf(b.stopId))
+        .map((s, i) => ({ ...s, order: i + 1 }))
+    })));
   }
 
   function generateSummary() {
@@ -731,6 +690,23 @@ function BonteDelivery() {
     </div>
   );
 
+  // ─── FIRST-TIME SETUP ───
+  if (!priv) return (
+    <div style={{ background: colors.bg, minHeight: "100vh", color: colors.text, fontFamily: "'DM Sans', sans-serif", padding: "60px 24px" }}>
+      <h1 style={{ fontFamily: "'DM Serif Display', serif", fontSize: 30, margin: "0 0 10px", color: colors.primary }}>Load your private data</h1>
+      <p style={{ color: colors.textDim, fontSize: 15, margin: "0 0 24px" }}>Choose bonte-private.json. It stays on this phone and is never sent anywhere.</p>
+      <label style={{ ...baseBtn, background: colors.primary, color: "#1A1612", padding: "16px", fontSize: 17, display: "block", textAlign: "center" }}>
+        Choose file<input type="file" accept=".json,application/json,text/plain" onChange={importFile} style={{ display: "none" }} />
+      </label>
+      <p style={{ color: colors.textDim, fontSize: 14, margin: "28px 0 8px" }}>Or paste what's inside the file:</p>
+      <textarea value={pasteText} onChange={e => setPasteText(e.target.value)} rows={4} aria-label="Paste private data"
+        style={{ background: colors.surface, border: `1px solid ${colors.border}`, borderRadius: 10, padding: 12, color: colors.text, fontSize: 16, width: "100%" }} />
+      <button disabled={!pasteText.trim()} onClick={() => importPrivate(pasteText)}
+        style={{ ...baseBtn, background: colors.surfaceLight, color: colors.text, padding: "12px", fontSize: 15, width: "100%", marginTop: 8, opacity: pasteText.trim() ? 1 : 0.5 }}>Use pasted data</button>
+      {importError && <p role="alert" style={{ color: colors.danger, fontSize: 15 }}>{importError}</p>}
+    </div>
+  );
+
   // ─── HOME SCREEN ───
   if (screen === "home") return (
     <div style={{ background: colors.bg, minHeight: "100vh", color: colors.text, fontFamily: "'DM Sans', sans-serif", padding: "0 0 100px 0" }}>
@@ -804,14 +780,23 @@ function BonteDelivery() {
         </button>
         {showCodes && (
           <div style={{ background: colors.surface, borderRadius: "0 0 10px 10px", padding: "8px 16px", borderTop: "none" }}>
-            {Object.entries(KNOWN_CODES).map(([label, code]) => (
-              <div key={label} style={{ display: "flex", justifyContent: "space-between", padding: "8px 0", borderBottom: `1px solid ${colors.border}`, fontSize: 14 }}>
-                <span style={{ color: colors.textDim }}>{label}</span>
-                <span style={{ fontFamily: "monospace", color: colors.primary, fontWeight: 700, letterSpacing: 2 }}>{code}</span>
-              </div>
-            ))}
+            {priv.codes.map((c, i) => codeRow(c, i, true))}
+            <button onClick={addCode} style={{ ...baseBtn, background: "transparent", color: colors.textDim, padding: "10px 0", fontSize: 13 }}>+ Add code</button>
           </div>
         )}
+      </div>
+
+      <div style={{ padding: "0 20px 16px" }}>
+        <div style={{ background: colors.surface, borderRadius: 10, padding: "12px 16px", border: `1px solid ${colors.border}` }}>
+          <div style={{ fontSize: 13, color: colors.textDim, marginBottom: 10 }}>🔒 Stops, prices and door codes live only on this phone.</div>
+          <div style={{ display: "flex", gap: 8 }}>
+            <button onClick={backupPrivate} style={{ ...baseBtn, background: colors.surfaceLight, color: colors.text, padding: "10px 12px", fontSize: 13, flex: 1 }}>Save backup</button>
+            <label style={{ ...baseBtn, background: colors.surfaceLight, color: colors.text, padding: "10px 12px", fontSize: 13, flex: 1, display: "flex", alignItems: "center", justifyContent: "center" }}>
+              Load file<input type="file" accept=".json,application/json,text/plain" onChange={importFile} style={{ display: "none" }} />
+            </label>
+          </div>
+          {importError && <p style={{ color: colors.danger, fontSize: 13, margin: "10px 0 0" }}>{importError}</p>}
+        </div>
       </div>
 
       <div style={{ padding: "0 20px 40px" }}>
@@ -880,7 +865,7 @@ function BonteDelivery() {
           </p>
         )}
 
-        <div style={{ padding: "0 14px" }}>
+        <div ref={stopListRef} style={{ padding: "0 14px" }}>
           {displayStops.map((stop, idx) => {
             const info = allStops[stop.stopId] || {};
             const isExpanded = expandedStop === stop.stopId;
@@ -890,7 +875,7 @@ function BonteDelivery() {
             const realIdx = dayData.stops.findIndex(s => s.stopId === stop.stopId);
 
             return (
-              <div key={stop.stopId} style={{ background: colors.surface, borderRadius: 14, marginBottom: 10, border: `1px solid ${stop.delivered ? colors.success : colors.border}`, overflow: "hidden" }}>
+              <div key={stop.stopId} data-stop-id={stop.stopId} style={{ background: colors.surface, borderRadius: 14, marginBottom: 10, border: `1px solid ${stop.delivered ? colors.success : colors.border}`, overflow: "hidden" }}>
                 <div onClick={() => setExpandedStop(isExpanded ? null : stop.stopId)}
                   style={{ padding: "18px 18px", cursor: "pointer", display: "flex", justifyContent: "space-between", alignItems: "center" }}>
                   <div style={{ display: "flex", alignItems: "center", gap: 14, flex: 1, minWidth: 0 }}>
@@ -908,6 +893,18 @@ function BonteDelivery() {
                     </div>
                   </div>
                   <span style={{ color: colors.textMuted, fontSize: 18 }}>{isExpanded ? "▲" : "▼"}</span>
+                  <div role="img" aria-label="Drag to reorder" title="Drag to reorder"
+                    onPointerDown={e => startDrag(e, stop.stopId)}
+                    onPointerMove={moveDrag}
+                    onPointerUp={e => endDrag(e, true)}
+                    onPointerCancel={e => endDrag(e, false)}
+                    onClick={e => e.stopPropagation()}
+                    onContextMenu={e => e.preventDefault()}
+                    style={{ touchAction: "none", userSelect: "none", WebkitUserSelect: "none", WebkitTouchCallout: "none", cursor: "grab",
+                      alignSelf: "stretch", margin: "-18px -18px -18px 4px", width: 54, flexShrink: 0,
+                      display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 4 }}>
+                    {[0, 1, 2].map(n => <span key={n} style={{ width: 20, height: 2.5, borderRadius: 2, background: colors.textDim }} />)}
+                  </div>
                 </div>
 
                 {isExpanded && (
@@ -933,6 +930,7 @@ function BonteDelivery() {
                       <div style={{ fontSize: 14, color: colors.textDim, background: colors.surfaceLight, padding: "12px 14px", borderRadius: 8, lineHeight: 1.5, marginTop: 6 }}>
                         {info.notes}
                       </div>
+                      {priv.codes.map((c, i) => (c.stopIds || []).includes(stop.stopId) ? codeRow(c, i, false) : null)}
                       {routeNote && (
                         <div style={{ fontSize: 14, color: colors.primary, background: `${colors.primary}15`, padding: "12px 14px", borderRadius: 8, marginTop: 6, fontWeight: 600, lineHeight: 1.5 }}>
                           ⚠️ {routeNote}

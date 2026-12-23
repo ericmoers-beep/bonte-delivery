@@ -1,4 +1,4 @@
-const CACHE_NAME = 'bonte-delivery-v9';
+const CACHE_NAME = 'bonte-delivery-v11';
 const ASSETS = [
   './',
   './index.html',
