@@ -52,6 +52,21 @@ function parsePrivate(text) {
   return d;
 }
 
+// Loading a newer file updates stops, routes and prices, but codes edited on this phone win.
+function mergeCodes(mine, d) {
+  const retired = d.retiredCodes || [];
+  const out = mine.filter(c => !retired.includes(c.label)).map(c => ({ ...c }));
+  d.codes.forEach(f => {
+    const have = out.find(c => c.label === f.label) || out.find(c => f.was && c.label === f.was);
+    if (have) {
+      if (f.wasCode && have.code === f.wasCode) have.code = f.code;
+      have.label = f.label;
+      have.stopIds = f.stopIds;
+    } else if (f.add) out.push(f);
+  });
+  return out;
+}
+
 function applyPrivate(d) {
   MASTER_STOPS = d ? d.stops : {};
   ALL_PRODUCTS = d ? d.products : [];
@@ -93,7 +108,8 @@ function BonteDelivery() {
   const [importError, setImportError] = useState("");
   const [shownCode, setShownCode] = useState(null);
   const [screen, setScreen] = useState("home");
-  const [routes, setRoutes] = useState([]);
+  const [customRoutes, setCustomRoutes] = useState([]);
+  const [routeDraft, setRouteDraft] = useState(null); // { id, name, stopIds } while creating or editing
   const [activeRouteId, setActiveRouteId] = useState(null);
   const [dayData, setDayData] = useState(null);
   const [viewMode, setViewMode] = useState("delivery");
@@ -111,14 +127,13 @@ function BonteDelivery() {
   const [csvCopied, setCsvCopied] = useState(false);
   const [txtCopied, setTxtCopied] = useState(false);
 
-  useEffect(() => { setRoutes(priv ? priv.routes : []); }, [priv]);
-
   // Load saved data
   useEffect(() => {
     const saved = loadData();
     if (saved) {
       if (saved.standardOps) setStandardOps(saved.standardOps);
       if (saved.customStops) setCustomStops(saved.customStops);
+      if (saved.customRoutes) setCustomRoutes(saved.customRoutes);
       if (saved.dayData) setDayData(saved.dayData);
       if (saved.activeRouteId) setActiveRouteId(saved.activeRouteId);
     }
@@ -129,12 +144,14 @@ function BonteDelivery() {
   useEffect(() => {
     if (!loaded) return;
     const t = setTimeout(() => {
-      saveData({ standardOps, customStops, dayData, activeRouteId });
+      saveData({ standardOps, customStops, customRoutes, dayData, activeRouteId });
     }, 500);
     return () => clearTimeout(t);
-  }, [standardOps, customStops, dayData, activeRouteId, loaded]);
+  }, [standardOps, customStops, customRoutes, dayData, activeRouteId, loaded]);
 
   const allStops = { ...MASTER_STOPS, ...customStops };
+  const routes = [...(priv ? priv.routes : []), ...customRoutes]
+    .map(r => ({ ...r, stopIds: r.stopIds.filter(id => allStops[id]) }));
 
   // ─── PRIVATE DATA: import, edit codes, back up ───
   function savePrivate(d) {
@@ -147,7 +164,14 @@ function BonteDelivery() {
 
   function importPrivate(text) {
     try {
-      if (savePrivate(parsePrivate(text))) { setImportError(""); setPasteText(""); setShownCode(null); }
+      const d = parsePrivate(text);
+      const { customRoutes: cr, customStops: cs, ...data } = d;
+      if (priv) data.codes = mergeCodes(priv.codes, d);
+      if (savePrivate(data)) {
+        // A backup also carries your own routes and stops; anything already on this phone wins
+        if (cs) setCustomStops(prev => ({ ...cs, ...prev }));
+        if (Array.isArray(cr)) setCustomRoutes(prev => [...prev, ...cr.filter(r => !prev.some(p => p.id === r.id))]);
+        setImportError(""); setPasteText(""); setShownCode(null); }
     } catch (e) { setImportError(e.message); }
   }
 
@@ -155,13 +179,13 @@ function BonteDelivery() {
     const file = e.target.files[0];
     e.target.value = "";
     if (!file) return;
-    if (priv && !confirm("Replace the stops, prices and door codes on this phone with the ones in this file?")) return;
+    if (priv && !confirm("Update stops, routes and prices from this file? Door codes you edited and routes you made stay as they are.")) return;
     importPrivate(await file.text());
   }
 
   async function backupPrivate() {
     const name = "bonte-private.json";
-    const file = new File([JSON.stringify(priv, null, 2)], name, { type: "application/json" });
+    const file = new File([JSON.stringify({ ...priv, customRoutes, customStops }, null, 2)], name, { type: "application/json" });
     if (navigator.canShare && navigator.canShare({ files: [file] })) {
       try { await navigator.share({ files: [file] }); return; }
       catch (e) { if (e.name === "AbortError") return; }
@@ -175,9 +199,10 @@ function BonteDelivery() {
 
   function editCode(i) {
     const c = priv.codes[i];
-    const next = prompt(`New code for ${c.label} (leave blank to remove it)`, c.code);
+    const next = prompt(c.code ? `New code for ${c.label} (leave blank to remove it)` : `Code for ${c.label}`, c.code);
     if (next === null) return;
     if (!next.trim()) {
+      if (!c.code) return;
       if (confirm(`Remove the code for ${c.label}?`)) savePrivate({ ...priv, codes: priv.codes.filter((_, j) => j !== i) });
       return;
     }
@@ -197,13 +222,43 @@ function BonteDelivery() {
     return (
       <div key={i} style={{ display: "flex", alignItems: "center", gap: 6, padding: "4px 0", borderBottom: `1px solid ${colors.border}`, fontSize: 14 }}>
         <span style={{ color: colors.textDim, flex: 1 }}>🔑 {c.label}</span>
-        <button onClick={() => setShownCode(shown ? null : i)}
+        {!c.code ? (
+          <button onClick={() => editCode(i)} style={{ ...baseBtn, background: "transparent", padding: "10px 8px", fontSize: 14, color: colors.primary }}>Add code</button>
+        ) : <button onClick={() => setShownCode(shown ? null : i)}
           style={{ ...baseBtn, background: "transparent", padding: "10px 8px", fontSize: shown ? 18 : 14, fontFamily: shown ? "monospace" : "inherit", color: colors.primary, fontWeight: 700, letterSpacing: shown ? 2 : 0 }}>
           {shown ? c.code : "Show"}
-        </button>
-        {canEdit && <button onClick={() => editCode(i)} style={{ ...baseBtn, background: "transparent", color: colors.textDim, padding: "10px 8px", fontSize: 14 }}>Edit</button>}
+        </button>}
+        {canEdit && c.code && <button onClick={() => editCode(i)} style={{ ...baseBtn, background: "transparent", color: colors.textDim, padding: "10px 8px", fontSize: 14 }}>Edit</button>}
       </div>
     );
+  }
+
+  // ─── CUSTOM ROUTES ───
+  function openDraft(draft) { setRouteDraft(draft); setScreen("editRoute"); window.scrollTo(0, 0); }
+
+  function toggleDraftStop(id) {
+    setRouteDraft(d => ({ ...d, stopIds: d.stopIds.includes(id) ? d.stopIds.filter(x => x !== id) : [...d.stopIds, id] }));
+  }
+
+  function moveDraftStop(i, dir) {
+    setRouteDraft(d => {
+      const ids = [...d.stopIds], j = i + dir;
+      if (j < 0 || j >= ids.length) return d;
+      [ids[i], ids[j]] = [ids[j], ids[i]];
+      return { ...d, stopIds: ids };
+    });
+  }
+
+  function saveDraft() {
+    const route = { id: routeDraft.id || `custom-route-${Date.now()}`, name: routeDraft.name.trim(), stopIds: routeDraft.stopIds, custom: true };
+    setCustomRoutes(prev => prev.some(r => r.id === route.id) ? prev.map(r => r.id === route.id ? route : r) : [...prev, route]);
+    setRouteDraft(null);
+    setScreen("home");
+    window.scrollTo(0, 0);
+  }
+
+  function deleteRoute(route) {
+    if (confirm(`Delete the route "${route.name}"?`)) setCustomRoutes(prev => prev.filter(r => r.id !== route.id));
   }
 
   function startDay(routeId) {
@@ -735,8 +790,18 @@ function BonteDelivery() {
                 </span>
               ))}
             </div>
+            {route.custom && (
+              <div style={{ display: "flex", gap: 8, marginTop: 12 }}>
+                <button onClick={() => openDraft({ id: route.id, name: route.name, stopIds: route.stopIds })} style={{ ...baseBtn, background: colors.surfaceLight, color: colors.text, padding: "8px 16px", fontSize: 13 }}>Edit</button>
+                <button onClick={() => deleteRoute(route)} style={{ ...baseBtn, background: "transparent", color: colors.danger, padding: "8px 12px", fontSize: 13 }}>Delete</button>
+              </div>
+            )}
           </div>
         ))}
+        <button onClick={() => openDraft({ id: null, name: "", stopIds: [] })}
+          style={{ ...baseBtn, background: colors.surface, color: colors.textDim, padding: "16px", width: "100%", fontSize: 15, border: `1px dashed ${colors.border}`, borderRadius: 14 }}>
+          + New Route
+        </button>
       </div>
 
       {dayData && (
@@ -828,6 +893,50 @@ function BonteDelivery() {
       </div>
     </div>
   );
+
+  // ─── CREATE / EDIT A CUSTOM ROUTE ───
+  if (screen === "editRoute" && routeDraft) {
+    const chosen = routeDraft.stopIds;
+    const rest = Object.values(allStops).filter(st => !chosen.includes(st.id)).sort((a, b) => a.name.localeCompare(b.name));
+    const ready = routeDraft.name.trim() && chosen.length > 0;
+    const smallBtn = { ...baseBtn, background: colors.surfaceLight, color: colors.text, width: 44, padding: 0, fontSize: 14 };
+    const label = { fontSize: 14, color: colors.textDim, textTransform: "uppercase", letterSpacing: 1, margin: "24px 0 10px" };
+    return (
+      <div style={{ background: colors.bg, minHeight: "100vh", color: colors.text, fontFamily: "'DM Sans', sans-serif", padding: "20px 20px 120px" }}>
+        <button onClick={() => { setRouteDraft(null); setScreen("home"); }} style={{ ...baseBtn, background: "transparent", color: colors.textDim, padding: 0, fontSize: 14 }}>← Cancel</button>
+        <h1 style={{ fontFamily: "'DM Serif Display', serif", fontSize: 26, margin: "4px 0 16px", color: colors.primary }}>{routeDraft.id ? "Edit Route" : "New Route"}</h1>
+        <input value={routeDraft.name} onChange={e => { const name = e.target.value; setRouteDraft(d => ({ ...d, name })); }} placeholder="Route name" aria-label="Route name"
+          style={{ background: colors.surface, border: `1px solid ${colors.border}`, borderRadius: 10, padding: "14px", color: colors.text, fontSize: 17, width: "100%" }} />
+
+        <h2 style={label}>In this route ({chosen.length})</h2>
+        {chosen.length === 0 && <p style={{ color: colors.textDim, fontSize: 15, margin: 0 }}>Tap stops below in the order you'll deliver them.</p>}
+        {chosen.map((id, i) => (
+          <div key={id} style={{ display: "flex", alignItems: "center", gap: 6, background: colors.surface, border: `1px solid ${colors.primary}`, borderRadius: 12, padding: "8px 8px 8px 14px", marginBottom: 8 }}>
+            <span style={{ color: colors.primary, fontWeight: 700, fontSize: 15, minWidth: 22 }}>{i + 1}</span>
+            <span style={{ flex: 1, minWidth: 0, fontWeight: 600, fontSize: 16 }}>{allStops[id].name}</span>
+            <button aria-label="Move up" disabled={i === 0} onClick={() => moveDraftStop(i, -1)} style={{ ...smallBtn, opacity: i === 0 ? 0.3 : 1 }}>▲</button>
+            <button aria-label="Move down" disabled={i === chosen.length - 1} onClick={() => moveDraftStop(i, 1)} style={{ ...smallBtn, opacity: i === chosen.length - 1 ? 0.3 : 1 }}>▼</button>
+            <button aria-label="Remove from route" onClick={() => toggleDraftStop(id)} style={{ ...smallBtn, color: colors.danger, background: "transparent" }}>✕</button>
+          </div>
+        ))}
+
+        <h2 style={label}>Tap to add</h2>
+        {rest.map(st => (
+          <button key={st.id} onClick={() => toggleDraftStop(st.id)}
+            style={{ ...baseBtn, background: colors.surface, color: colors.text, padding: "12px 14px", width: "100%", textAlign: "left", marginBottom: 6, fontSize: 15, border: `1px solid ${colors.border}`, display: "block" }}>
+            <div>+ {st.name}</div>
+            <div style={{ fontSize: 13, color: colors.textDim, fontWeight: 400, marginTop: 2 }}>{st.address}</div>
+          </button>
+        ))}
+
+        <div style={{ position: "fixed", left: 0, right: 0, bottom: 0, padding: "12px 20px calc(12px + env(safe-area-inset-bottom))", background: colors.bg, borderTop: `1px solid ${colors.border}` }}>
+          <button disabled={!ready} onClick={saveDraft} style={{ ...baseBtn, background: colors.primary, color: "#1A1612", padding: "14px", width: "100%", fontSize: 16, opacity: ready ? 1 : 0.4 }}>
+            {ready ? "Save Route" : chosen.length === 0 ? "Add at least one stop" : "Name your route to save"}
+          </button>
+        </div>
+      </div>
+    );
+  }
 
   // ─── ROUTE VIEW ───
   if (screen === "route" && dayData) {
@@ -1087,6 +1196,13 @@ function BonteDelivery() {
               + Add Stop to Route
             </button>
           )}
+        </div>
+
+        <div style={{ padding: "10px 14px 0" }}>
+          <button onClick={() => openDraft({ id: null, name: "", stopIds: dayData.stops.map(st => st.stopId).filter(id => allStops[id]) })}
+            style={{ ...baseBtn, background: "transparent", color: colors.textDim, padding: "10px", width: "100%", fontSize: 14 }}>
+            Save this order as a new route
+          </button>
         </div>
 
         {/* Standard Ops */}
